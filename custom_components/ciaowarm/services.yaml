@@ -1,0 +1,81 @@
+get_boiler_daily_stats:
+  name: 获取壁挂炉按天统计
+  description: 查询壁挂炉指定日期区间的按天用量统计（支持任意历史区间），返回列表数据。
+  fields:
+    metric:
+      name: 统计维度
+      description: 用量统计维度。
+      required: false
+      default: gas
+      example: gas
+      selector:
+        select:
+          options:
+            - label: 耗气量 (m³)
+              value: gas
+            - label: 耗电量 (kWh)
+              value: electric
+            - label: 卫浴水用量 (L)
+              value: dhw_water
+    start_time:
+      name: 开始日期
+      description: 起始日期（含当天），格式 YYYY-MM-DD。
+      required: true
+      example: "2026-01-01"
+      selector:
+        date:
+    end_time:
+      name: 结束日期
+      description: 结束日期（含当天），格式 YYYY-MM-DD，不能超过当前日期。
+      required: true
+      example: "2026-01-31"
+      selector:
+        date:
+    boiler_id:
+      name: 壁挂炉ID
+      description: 多台壁挂炉时必填；仅一台时可省略。
+      required: false
+      example: 10007
+      selector:
+        number:
+          min: 1
+          mode: box
+
+get_boiler_monthly_stats:
+  name: 获取壁挂炉按月统计
+  description: 查询壁挂炉指定年份的按月用量统计（支持历史年份），返回列表数据。
+  fields:
+    metric:
+      name: 统计维度
+      description: 用量统计维度。
+      required: false
+      default: gas
+      example: gas
+      selector:
+        select:
+          options:
+            - label: 耗气量 (m³)
+              value: gas
+            - label: 耗电量 (kWh)
+              value: electric
+            - label: 卫浴水用量 (L)
+              value: dhw_water
+    year:
+      name: 年份
+      description: 查询的年份，不能超过当前年份，缺省为当前年份。
+      required: false
+      example: 2025
+      selector:
+        number:
+          min: 2000
+          max: 2100
+          mode: box
+    boiler_id:
+      name: 壁挂炉ID
+      description: 多台壁挂炉时必填；仅一台时可省略。
+      required: false
+      example: 10007
+      selector:
+        number:
+          min: 1
+          mode: box

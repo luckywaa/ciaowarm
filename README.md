@@ -8,6 +8,7 @@
     - 小融网关
     - 小沃壁挂炉
     - 小沃房间温控器
+    - 集分水器（含各回路阀门）
     - 星联网关已完成适配的第三方壁挂炉
 
 
@@ -56,9 +57,24 @@
    |         故障码         |                        只读                        |
    |        火焰状态        |                        只读                        |
    |         水压值         |                        只读                        |
-   
-   
-   
+   |  今日耗气量 / 本月耗气量  | 只读（属性含近 30 天按天与当年按月统计列表，可接入 HA 能源面板） |
+   |  今日耗电量 / 本月耗电量  | 只读（属性含近 30 天按天与当年按月统计列表，可接入 HA 能源面板） |
+   | 今日卫浴水用量 / 本月卫浴水用量 | 只读（属性含近 30 天按天与当年按月统计列表，可接入 HA 能源面板） |
+
+
+    集分水器：
+
+   |         参数名         |                      操作权限                      |
+   | :--------------------: | :------------------------------------------------: |
+   |         网关ID         |                        只读                        |
+   |       集分水器ID       |                        只读                        |
+   |     集分水器在线状态     |                        只读                        |
+   |     各路阀回水温度      |                        只读                        |
+   |      各路阀开度        |                        只读                        |
+   |    各路阀在线状态      |                        只读                        |
+   |     各路阀故障码       |                        只读                        |
+
+
     第三方壁挂炉：
    
    |     参数名     |               读写               |
@@ -74,6 +90,12 @@
    | 卫浴水实际温度 |               只读               |
    |     故障码     |               只读               |
 
+4. 统计查询服务：
+
+   - 在「开发者工具 → 动作」中选择 `ciaowarm.get_boiler_daily_stats`（按天统计）或 `ciaowarm.get_boiler_monthly_stats`（按月统计），勾选「返回响应」即可获取与 App 统计列表一致的数据。
+   - 按天统计参数：`metric` 统计维度（gas 耗气量 / electric 耗电量 / dhw_water 卫浴水用量）、`start_time` 起始日期、`end_time` 结束日期（不能超过当前日期）、`boiler_id` 壁挂炉ID（仅一台时可省略）。
+   - 按月统计参数：`metric` 统计维度、`year` 查询年份（不能超过当前年份，缺省为当前年份）、`boiler_id` 壁挂炉ID（仅一台时可省略）。
+
 ---
 ### English instruction
 
@@ -85,6 +107,7 @@
    - Halowarm Gateway
    - Ciaowarm Wall-mounted Boiler
    - Ciaowarm room thermostat
+   - Manifold (with per-loop valves)
    - Third-party Wall-mounted Boilers compatible with Starlink Gateway
 
 2. Integration Steps:
@@ -129,6 +152,21 @@
    | Fault Code                                            | Read-only                                                    |
    | Flame Status                                          | Read-only                                                    |
    | Water Pressure Value                                  | Read-only                                                    |
+   | Today's / Monthly Gas Consumption                     | Read-only (attributes include 30-day daily and current-year monthly statistics; usable in the HA Energy Dashboard) |
+   | Today's / Monthly Electricity Consumption             | Read-only (attributes include 30-day daily and current-year monthly statistics; usable in the HA Energy Dashboard) |
+   | Today's / Monthly DHW Water Consumption               | Read-only (attributes include 30-day daily and current-year monthly statistics; usable in the HA Energy Dashboard) |
+
+   Manifold:
+
+   | Parameter Name             | Operation Permission |
+   | -------------------------- | -------------------- |
+   | Gateway ID                 | Read-only            |
+   | Manifold ID                | Read-only            |
+   | Manifold Online State      | Read-only            |
+   | Per-Loop Valve Return Water Temperature | Read-only |
+   | Per-Loop Valve Opening     | Read-only            |
+   | Per-Loop Valve Online State | Read-only           |
+   | Per-Loop Valve Fault Code  | Read-only            |
    
    Third-party Wall-mounted Boiler:
    
@@ -144,3 +182,9 @@
    | Heating Water Actual Temperature  | Read-only                                                    |
    | Bathroom Water Actual Temperature | Read-only                                                    |
    | Fault Code                        | Read-only                                                    |
+
+4. Statistics Query Actions:
+
+   - In "Developer Tools → Actions", select `ciaowarm.get_boiler_daily_stats` (daily statistics) or `ciaowarm.get_boiler_monthly_stats` (monthly statistics) with "Return response" enabled to fetch statistics lists matching the vendor app.
+   - Daily statistics parameters: `metric` (gas / electric / dhw_water), `start_time`, `end_time` (YYYY-MM-DD, must not exceed the current date), `boiler_id` (optional when only one boiler exists).
+   - Monthly statistics parameters: `metric`, `year` (must not exceed the current year; defaults to the current year), `boiler_id` (optional when only one boiler exists).
