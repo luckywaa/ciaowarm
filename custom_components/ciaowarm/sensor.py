@@ -152,7 +152,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
                 if valve.configured:
                     valve_device_id = f"v{device.manifold_id}_{valve.valve_id}"
                     for valve_type in ("return_water_temp", "open_percent", "online",
-                                       "fault_code"):
+                                       "fault_code", "thermostat_name"):
                         entities.append(XiaowoValveSensor(hass, coordinator, device,
                                                           valve, valve_type, valve_device_id))
 
@@ -243,6 +243,7 @@ VALVE_OPTIONS = {
     "open_percent": ["open_percent", "开度", "mdi:valve", '%'],
     "online": ["online", "在线状态", "mdi:signal-variant", None],
     "fault_code": ["fault_code", "故障码", "mdi:alert-outline", None],
+    "thermostat_name": ["thermostat_name", "关联温控器", "mdi:subtitles-outline", None],
 }
 
 
@@ -303,7 +304,7 @@ class XiaowoValveSensor(XiaowoEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        """返回步数明细与关联温控器信息."""
+        """返回步数明细与关联温控器 ID（关联温控器名称已单独作为传感器展示）."""
         valve = self._valve
         return {
             "crt_step": valve.crt_step,
@@ -313,7 +314,6 @@ class XiaowoValveSensor(XiaowoEntity, SensorEntity):
             "work_mode": valve.work_mode,
             "valve_net_id": valve.valve_net_id,
             "th_id": valve.th_id,
-            "thermostat_name": valve.thermostat_name,
         }
 
     @property
@@ -328,6 +328,8 @@ class XiaowoValveSensor(XiaowoEntity, SensorEntity):
             return "在线" if valve.online else "离线"
         if self._type == "fault_code":
             return valve.fault_code
+        if self._type == "thermostat_name":
+            return valve.thermostat_name
         return None
 
 

@@ -71,7 +71,7 @@
    |         网关ID         |                        只读                        |
    |       集分水器ID       |                        只读                        |
    |     集分水器在线状态     |                        只读                        |
-   |  各路阀回水温度/开度/在线状态/故障码（独立阀门子设备）  |                        只读                        |
+   |  各路阀回水温度/开度/在线状态/故障码/关联温控器（独立阀门子设备）  |                        只读                        |
 
 
     第三方壁挂炉：
@@ -164,7 +164,7 @@
    | Gateway ID                 | Read-only            |
    | Manifold ID                | Read-only            |
    | Manifold Online State      | Read-only            |
-   | Per-Loop Valve Return Water Temperature / Opening / Online State / Fault Code (independent valve sub-devices) | Read-only |
+   | Per-Loop Valve Return Water Temperature / Opening / Online State / Fault Code / Linked Thermostat (independent valve sub-devices) | Read-only |
    
    Third-party Wall-mounted Boiler:
    
