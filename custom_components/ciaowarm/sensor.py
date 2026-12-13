@@ -147,13 +147,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             entities.append(XiaowoSensor(hass, coordinator, device, 'manifold_gateway_id', device_id))
             entities.append(XiaowoSensor(hass, coordinator, device, 'manifold_id', device_id))
             entities.append(XiaowoSensor(hass, coordinator, device, 'manifold_online', device_id))
-            # 仅已接线回路生成阀门传感器，云端对空槽位固定回离线/0 步
+            # 仅已接线回路生成阀门传感器，挂在独立阀门子设备下（云端对空槽位固定回离线/0 步）
             for valve in sorted(device.valves.values(), key=lambda v: v.valve_id or 0):
                 if valve.configured:
+                    valve_device_id = f"v{device.manifold_id}_{valve.valve_id}"
                     for valve_type in ("return_water_temp", "open_percent", "online",
                                        "fault_code"):
                         entities.append(XiaowoValveSensor(hass, coordinator, device,
-                                                          valve, valve_type, device_id))
+                                                          valve, valve_type, valve_device_id))
 
     # 壁挂炉用量统计传感器挂在统计协调器下（低频轮询，与实时设备轮询隔离）
     stats_coordinator = data.get("stats_coordinator")
@@ -246,7 +247,13 @@ VALVE_OPTIONS = {
 
 
 class XiaowoValveSensor(XiaowoEntity, SensorEntity):
-    """集分水器单路阀门传感器：回水温度/开度/在线状态/故障码，属性携带步数与关联温控器。"""
+    """集分水器单路阀门传感器：回水温度/开度/在线状态/故障码，属性携带步数与关联温控器。
+
+    实体归属独立阀门子设备 v{manifold_id}_{valve_id}（经集分水器挂于网关）；
+    has_entity_name 开启后友好名自动组合为「1号阀 回水温度」。
+    """
+
+    _attr_has_entity_name = True
 
     def __init__(self, hass, coordinator, manifold: XiaowoManifold, valve, option, device_id):
         """初始化."""
@@ -254,10 +261,10 @@ class XiaowoValveSensor(XiaowoEntity, SensorEntity):
         self._valve = valve
         self._type = option
         object_id, name, icon, unit = VALVE_OPTIONS[option]
-        self._name = f"{valve.valve_id}号阀{name}"
+        self._name = name
         self._icon = icon
-        # unique_id 形如 xiaowo.m95Valve_1_return_water_temp
-        self._attr_unique_id = f"{super().unique_id}Valve_{valve.valve_id}_{object_id}"
+        # unique_id 与 beta.1 完全一致（xiaowo.m95Valve_3_open_percent），升级时实体自动迁移到阀门子设备
+        self._attr_unique_id = f"xiaowo.m{manifold.manifold_id}Valve_{valve.valve_id}_{object_id}"
         if unit == UnitOfTemperature.CELSIUS:
             self._attr_device_class = SensorDeviceClass.TEMPERATURE
             self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -273,7 +280,7 @@ class XiaowoValveSensor(XiaowoEntity, SensorEntity):
 
     @property
     def name(self):
-        """返回实体的名字."""
+        """返回实体的名字（has_entity_name 开启后前端组合为「1号阀 回水温度」）."""
         return self._name
 
     @property
@@ -285,6 +292,14 @@ class XiaowoValveSensor(XiaowoEntity, SensorEntity):
     def icon(self):
         """返回icon属性."""
         return self._icon
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """归属独立阀门子设备，经集分水器挂于网关."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._device_id)},
+            via_device=(DOMAIN, "m" + str(self._device.manifold_id)),
+        )
 
     @property
     def extra_state_attributes(self):

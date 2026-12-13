@@ -64,15 +64,14 @@
 
     集分水器：
 
+   集分水器设备下挂载各已接线回路的独立阀门子设备（1号阀、2号阀…），阀门经集分水器关联到所属网关。
+
    |         参数名         |                      操作权限                      |
    | :--------------------: | :------------------------------------------------: |
    |         网关ID         |                        只读                        |
    |       集分水器ID       |                        只读                        |
    |     集分水器在线状态     |                        只读                        |
-   |     各路阀回水温度      |                        只读                        |
-   |      各路阀开度        |                        只读                        |
-   |    各路阀在线状态      |                        只读                        |
-   |     各路阀故障码       |                        只读                        |
+   |  各路阀回水温度/开度/在线状态/故障码（独立阀门子设备）  |                        只读                        |
 
 
     第三方壁挂炉：
@@ -158,15 +157,14 @@
 
    Manifold:
 
+   Each wired loop gets its own valve sub-device (1号阀, 2号阀, …) under the manifold device, linked to its gateway through the manifold.
+
    | Parameter Name             | Operation Permission |
    | -------------------------- | -------------------- |
    | Gateway ID                 | Read-only            |
    | Manifold ID                | Read-only            |
    | Manifold Online State      | Read-only            |
-   | Per-Loop Valve Return Water Temperature | Read-only |
-   | Per-Loop Valve Opening     | Read-only            |
-   | Per-Loop Valve Online State | Read-only           |
-   | Per-Loop Valve Fault Code  | Read-only            |
+   | Per-Loop Valve Return Water Temperature / Opening / Online State / Fault Code (independent valve sub-devices) | Read-only |
    
    Third-party Wall-mounted Boiler:
    

@@ -250,7 +250,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             model="gateway",
         )
         for manifold in item["manifolds"]:
-            device_list.append(XiaowoManifold(phone, access_token, gateway_id, manifold))
+            manifold_obj = XiaowoManifold(phone, access_token, gateway_id, manifold)
+            device_list.append(manifold_obj)
             manifold_device_id = "m" + str(manifold.get('manifold_id'))
             device_registry.async_get_or_create(
                 config_entry_id=entry.entry_id,
@@ -260,6 +261,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 model="manifold",
                 via_device=(DOMAIN, gateway_device_id),
             )
+            # 已接线回路各注册独立阀门子设备，挂在集分水器下；
+            # 空槽位（离线/0 步/无温控器）跳过；manifold_id 编入标识避免多台集分水器冲突
+            for valve in sorted(manifold_obj.valves.values(),
+                                key=lambda v: v.valve_id or 0):
+                if valve.configured:
+                    device_registry.async_get_or_create(
+                        config_entry_id=entry.entry_id,
+                        identifiers={(DOMAIN, f"v{manifold_obj.manifold_id}_{valve.valve_id}")},
+                        manufacturer="IWARM TECH CO., LTD.",
+                        name=f"{valve.valve_id}号阀",
+                        model="valve",
+                        via_device=(DOMAIN, manifold_device_id),
+                    )
 
     # 阀门 th_id 关联温控器名称，供实体属性展示
     _link_valve_thermostat_names(device_list)
