@@ -208,10 +208,14 @@ class XiaowoValve:
 
     @property
     def open_percent(self) -> float | None:
-        """当前开度百分比（max_step 为 0 或缺少 crt_step 时无法计算）."""
+        """当前开度百分比（max_step 为 0 或缺少 crt_step 时无法计算）.
+
+        注意：云端 crt_step 实为「关度」（步数越大阀越关），真实开度 = 100 − 步数占比，
+        已由用户现场实测确认（2026-12-13 水力平衡调试），勿改回正向占比。
+        """
         if not self.max_step or self.crt_step is None:
             return None
-        return round(self.crt_step / self.max_step * 100, 1)
+        return round(100 - self.crt_step / self.max_step * 100, 1)
 
     def update(self, valve: dict):
         self.valve_online = valve.get('valve_online')
