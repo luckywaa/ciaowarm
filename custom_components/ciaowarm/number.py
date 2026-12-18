@@ -20,7 +20,9 @@ OPTIONS = {
     "trg_temp_sleep": ["Thermostat_trg_temp_sleep", "睡眠模式目标温度", "mdi:weather-night", '°C', 5, 35,
                        16],
     "heating_trg_temp": ["Boiler_heating_trg_temp", "采暖水目标温度", "mdi:sun-thermometer-outline", '°C', 30,
-                         80, 33],
+                         60, 33],
+    "dhw_trg_temp": ["Boiler_dhw_trg_temp", "卫浴水目标温度", "mdi:water-thermometer-outline", '°C', 30, 60,
+                     7],
     "ch_setpoint": ["Ext_boiler_ch_setpoint", "采暖水目标温度", "mdi:sun-thermometer-outline", '°C', 30, 80,
                     162],
     "dhw_setpoint": ["Ext_boiler_dhw_setpoint", "卫浴水目标温度", "mdi:water-thermometer-outline", '°C', 30, 60,
@@ -42,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         if isinstance(device, XiaowoBoiler):
             device_id = "b" + str(device.boiler_id)
             entities.append(XiaowoNumber(hass, coordinator, device, 'heating_trg_temp', device_id))
+            entities.append(XiaowoNumber(hass, coordinator, device, 'dhw_trg_temp', device_id))
         if isinstance(device, XiaowoExtBoiler):
             device_id = "e" + str(device.gateway_id)
             entities.append(XiaowoNumber(hass, coordinator, device, 'ch_setpoint', device_id))
@@ -61,6 +64,8 @@ class XiaowoNumber(XiaowoEntity, NumberEntity):
         self._attr_native_unit_of_measurement = OPTIONS[option][3]
         self._attr_native_min_value = OPTIONS[option][4]
         self._attr_native_max_value = OPTIONS[option][5]
+        # 目标温度精确到个位数
+        self._attr_native_step = 1.0
         self._type = option
         self._attr_unique_id = f"{super().unique_id}{OPTIONS[option][0]}"
         self.option_key = OPTIONS[option][6]
@@ -91,6 +96,8 @@ class XiaowoNumber(XiaowoEntity, NumberEntity):
             return self._device.trg_temp_sleep
         if self._type == "heating_trg_temp":
             return self._device.heating_trg_temp
+        if self._type == "dhw_trg_temp":
+            return self._device.dhw_trg_temp
         if self._type == "ch_setpoint":
             return self._device.ch_setpoint
         if self._type == "dhw_setpoint":

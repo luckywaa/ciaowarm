@@ -13,6 +13,8 @@ from .const import (
 
 # 名称、图标、option_key；锅炉标志位为布尔值，第三方壁挂炉标志位为 1/0
 OPTIONS = {
+    "switch_ctrl": ["Boiler_switch_ctrl", "壁挂炉总开关", "mdi:power", 23],
+    "season_ctrl": ["Boiler_season_ctrl", "地暖开关", "mdi:radiator", 22],
     "auto_ctrl": ["Boiler_auto_ctrl", "自动控制采暖水目标温度", "mdi:thermometer-auto", 27],
     "dhw_preheat_status": ["Boiler_dhw_preheat_status", "卫浴水短时预热开关", "mdi:heating-coil", 10],
     "ext_auto_ctrl": ["Ext_boiler_auto_ctrl", "自动控制", "mdi:thermostat-auto", 157],
@@ -21,7 +23,7 @@ OPTIONS = {
 }
 
 # 各开关对应的设备模型字段（与 OPTIONS 键一致）
-BOOL_FIELDS = ("auto_ctrl", "dhw_preheat_status")
+BOOL_FIELDS = ("switch_ctrl", "season_ctrl", "auto_ctrl", "dhw_preheat_status")
 INT_FIELDS = ("ext_auto_ctrl", "ch_enable", "dhw_enable")
 
 
@@ -33,6 +35,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     for device in device_list:
         if isinstance(device, XiaowoBoiler):
             device_id = "b" + str(device.boiler_id)
+            entities.append(XiaowoSwitch(hass, coordinator, device, 'switch_ctrl', device_id))
+            entities.append(XiaowoSwitch(hass, coordinator, device, 'season_ctrl', device_id))
             entities.append(XiaowoSwitch(hass, coordinator, device, 'auto_ctrl', device_id))
             if device.dhw_preheat_enable:
                 entities.append(

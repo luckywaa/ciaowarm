@@ -36,36 +36,25 @@ GATEWAY_PLATFORMS = [
     Platform.NUMBER,
     Platform.SWITCH,
     Platform.CLIMATE,
-    Platform.WATER_HEATER,
 ]
 
 UPDATE_INTERVAL = timedelta(seconds=20)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=10)
 
-# 已被 climate / water_heater 实体接管、不再由本集成提供的旧控件，
-# 以及已由 switch 实体取代的旧 select 控件，
+# 已被 climate 实体接管、不再由本集成提供的工作模式传感器，
+# 以及 v0.2.6 起被开关/数值实体取代的旧热水器实体，
 # 升级后需从实体注册表移除，避免残留不可用的孤儿实体；
-# 离家/居家/睡眠目标温度已重新由 number 实体提供，不再清理
+# 其余旧控件（各开关/目标温度）已由现有实体沿用相同 unique_id 认领，不再清理，
+# 保留其清理条目反而会导致现有实体每次重启被先删后建
 STALE_ENTITY_SUFFIXES = (
     "Thermostat_work_mode",
-    "Boiler_switch_ctrl",
-    "Boiler_season_ctrl",
-    "Boiler_dhw_trg_temp",
-    "Boiler_auto_ctrl",
-    "Boiler_dhw_preheat_status",
-    "Ext_boiler_auto_ctrl",
-    "Ext_boiler_ch_enable",
-    "Ext_boiler_dhw_enable",
+    "Boiler_water_heater",
 )
 
-# climate 预设模式与热水器卫浴水目标温度属于实体属性变化，
-# 原生 Logbook 只按状态值渲染、不会显示；开关/数值实体的状态变化原生已有记录，
-# 不要注入（各模式目标温度现为 number 实体，原生记录温度调整）。
-# 轮询确认这些属性变化后补写中文 Logbook 条目，App 端等外部操作同样生效。
-BOILER_LOG_FIELDS = {
-    "dhw_trg_temp": "卫浴水目标温度",
-}
+# climate 预设模式属于实体属性变化，原生 Logbook 只按状态值渲染、不会显示；
+# 开关/数值实体的状态变化原生已有记录，不要注入。
+# 轮询确认模式变化后补写中文 Logbook 条目，App 端等外部操作同样生效。
 
 # 云端在设备链路抖动/离线时会短暂把温度类字段清零（目标温度非合法设定：温控器 5–35℃、卫浴水 30–60℃；
 # 室内温度/修正后室内温度为绝对温度，0℃ 非合理读数），这类 0 值不采用：轮询时沿用上一轮值，
@@ -517,7 +506,6 @@ class XiaowoCoordinator(DataUpdateCoordinator[list[XiaowoDevice]]):
                             if isinstance(device, XiaowoBoiler):
                                 if device.boiler_id == boiler.get('boiler_id'):
                                     boiler = self._drop_zero_glitch(device, boiler)
-                                    self._log_boiler_changes(device, boiler)
                                     device.update(boiler)
                 if gateway_item == "extBoiler":
                     ext_boiler = item[gateway_item]
@@ -575,19 +563,6 @@ class XiaowoCoordinator(DataUpdateCoordinator[list[XiaowoDevice]]):
                 Platform.CLIMATE,
                 unique_id,
             )
-
-    def _log_boiler_changes(self, device: XiaowoBoiler, boiler: dict) -> None:
-        """轮询确认壁挂炉属性变化后补写 Logbook（原生不显示属性变化）。"""
-        unique_id = f"xiaowo.b{device.boiler_id}Boiler_water_heater"
-        for field, label in BOILER_LOG_FIELDS.items():
-            old_value = getattr(device, field, None)
-            new_value = boiler.get(field)
-            # 0 值为云端抖动假数据（可能残留于启动初值），双向跳过
-            if not old_value or not new_value or old_value == new_value:
-                continue
-            self._logbook_entry(
-                "小沃壁挂炉", f"{label}由 {old_value}℃ 调整为 {new_value}℃",
-                Platform.WATER_HEATER, unique_id)
 
 
 class XiaowoStatsCoordinator(DataUpdateCoordinator[dict]):

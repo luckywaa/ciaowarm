@@ -45,10 +45,12 @@
    |         网关ID         |                        只读                        |
    |        壁挂炉ID        |                        只读                        |
    |     壁挂炉在线状态     |                        只读                        |
-   | 热水器控制（Water Heater 实体） | 可读写（运行模式：关机/夏季/冬季，开关机为整机开关含采暖；卫浴水目标温度 30-60℃） |
+   | 壁挂炉总开关（Switch 实体） | 可读写（开机/关机，整机开关含采暖） |
+   | 地暖开关（Switch 实体） | 可读写（开=冬季，关=夏季） |
+   |   采暖水目标温度（Number 实体）   | 可读写（30-60℃，精确到个位数；自动控制采暖水目标温度开启时禁止设置） |
+   |   卫浴水目标温度（Number 实体）   | 可读写（30-60℃，精确到个位数） |
    | 自动控制采暖水目标温度 |                       可读写                       |
    |   卫浴水短时预热开关   |    可读写（仅在壁挂炉支持卫浴水预热功能时开放）    |
-   |     采暖水目标温度     | 自动控制采暖水目标温度功能禁止时可读写；允许时只读 |
    |     采暖水出水温度     |                        只读                        |
    |     卫浴水出水温度     |                        只读                        |
    |     采暖水回水温度     |                        只读                        |
@@ -139,10 +141,12 @@
    | Gateway ID                                            | Read-only                                                    |
    | Boiler ID                                             | Read-only                                                    |
    | Boiler Online State                                   | Read-only                                                    |
-   | Water Heater Control (Water Heater entity)            | Read-write (operation modes: Off/Summer/Winter; power on/off controls the whole boiler including heating; bathroom water target temperature 30-60℃) |
-   | Automatic Control of Heating Water Target Temperature | Read-write                                                   |
+   | Boiler Master Switch (Switch entity)                  | Read-write (On/Off; controls the whole boiler including heating) |
+   | Floor Heating Switch (Switch entity)                  | Read-write (On = Winter, Off = Summer)                        |
+   | Heating Water Target Temperature (Number entity)      | Read-write (30-60℃, integer steps; disabled while Automatic Control of Heating Water Target Temperature is on) |
+   | Bathroom Water Target Temperature (Number entity)     | Read-write (30-60℃, integer steps)                            |
+   | Automatic Control of Heating Water Target Temperature | Read-write                                                    |
    | Bathroom Water Short-term Preheating Switch           | Read-write (Only available when the boiler supports bathroom water preheating) |
-   | Heating Water Target Temperature                      | Read-write when Automatic Control of Heating Water Target Temperature is disabled; Read-only when enabled |
    | Heating Water Outlet Temperature                      | Read-only                                                    |
    | Bathroom Water Outlet Temperature                     | Read-only                                                    |
    | Heating Water Return Temperature                      | Read-only                                                    |
