@@ -103,12 +103,14 @@ class XiaowoClimate(XiaowoEntity, ClimateEntity):
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
+        # 与各模式目标温度 Number 实体同一规则：只接受 5–35℃ 的整数，不静默截断
+        temperature = self._validate_temperature(temperature, self._attr_min_temp, self._attr_max_temp)
         work_mode = self._device.work_mode
         field_and_key = WORK_MODE_FIELDS.get(work_mode)
         if field_and_key is None:
             return
         field, option_key = field_and_key
-        await self._send_command(option_key, int(temperature))
+        await self._send_command(option_key, temperature)
 
     async def async_set_preset_mode(self, preset_mode: str):
         """切换离家/居家/睡眠模式."""

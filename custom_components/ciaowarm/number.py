@@ -1,7 +1,7 @@
 """Platform for sensor integration."""
 from __future__ import annotations
 
-from homeassistant.components.number import NumberEntity
+from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import HomeAssistantError
@@ -64,8 +64,9 @@ class XiaowoNumber(XiaowoEntity, NumberEntity):
         self._attr_native_unit_of_measurement = OPTIONS[option][3]
         self._attr_native_min_value = OPTIONS[option][4]
         self._attr_native_max_value = OPTIONS[option][5]
-        # 目标温度精确到个位数
+        # 目标温度精确到个位数：步长 1，界面固定用滑块，只能选整数（输入框可键入小数）
         self._attr_native_step = 1.0
+        self._attr_mode = NumberMode.SLIDER
         self._type = option
         self._attr_unique_id = f"{super().unique_id}{OPTIONS[option][0]}"
         self.option_key = OPTIONS[option][6]
@@ -105,11 +106,13 @@ class XiaowoNumber(XiaowoEntity, NumberEntity):
         return None
 
     async def async_set_native_value(self, value: float):
-        """Set the value."""
+        """Set the value：先校验整数与范围（不合法直接提示，不下发），再做互锁检查。"""
+        temperature = self._validate_temperature(
+            value, self._attr_native_min_value, self._attr_native_max_value, self._name)
         if self.option_key == 33:
             if self._device.auto_ctrl:
                 raise HomeAssistantError("自动控制采暖水目标温度为允许状态，无法设置采暖水目标温度！")
         if self.option_key == 162:
             if self._device.ext_auto_ctrl:
                 raise HomeAssistantError("自动控制为允许状态，无法设置采暖水目标温度！")
-        await self._send_command(self.option_key, int(value))
+        await self._send_command(self.option_key, temperature)

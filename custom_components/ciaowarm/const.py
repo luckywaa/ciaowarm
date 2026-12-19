@@ -215,7 +215,8 @@ class XiaowoValve:
         """
         if not self.max_step or self.crt_step is None:
             return None
-        return round(100 - self.crt_step / self.max_step * 100, 1)
+        # 钳位到 0–100：步数可能因标定略超总步数或为负，不应出现越界开度
+        return round(max(0.0, min(100.0, 100 - self.crt_step / self.max_step * 100)), 1)
 
     def update(self, valve: dict):
         self.valve_online = valve.get('valve_online')

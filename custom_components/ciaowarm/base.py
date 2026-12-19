@@ -2,7 +2,7 @@ import asyncio
 
 import aiohttp
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -43,6 +43,25 @@ class XiaowoEntity(CoordinatorEntity):
             # 与 setup 时创建的网关父设备建立 via 关联（父设备先于实体加载存在）
             via_device=(DOMAIN, "g" + str(self._device.gateway_id)),
         )
+
+    @staticmethod
+    def _validate_temperature(value, value_min, value_max, label: str = "目标温度") -> int:
+        """校验目标温度：必须是整数（精确到个位数）且在允许范围内，合法时返回整数。
+
+        HA 核心对 Number 的服务调用会校验上下限，但不按步长取整，对 Climate 两者都不校验；
+        这里统一在入口拒绝小数与越界值（抛 ServiceValidationError，前端直接提示），不静默截断后下发。
+        """
+        try:
+            number = float(value)
+        except (TypeError, ValueError) as err:
+            raise ServiceValidationError(f"{label}无效：{value}") from err
+        if not number.is_integer():
+            raise ServiceValidationError(
+                f"{label}需为整数（精确到个位数），当前输入 {value:g}")
+        if not value_min <= number <= value_max:
+            raise ServiceValidationError(
+                f"{label}需在 {value_min:g}–{value_max:g}℃ 之间，当前输入 {value:g}")
+        return int(number)
 
     async def _send_command(self, option_key, option_value) -> None:
         """下发控制指令，失败抛 HomeAssistantError 由前端展示。"""

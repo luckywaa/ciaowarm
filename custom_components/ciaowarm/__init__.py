@@ -42,14 +42,27 @@ UPDATE_INTERVAL = timedelta(seconds=20)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=10)
 
-# 已被 climate 实体接管、不再由本集成提供的工作模式传感器，
-# 以及 v0.2.6 起被开关/数值实体取代的旧热水器实体，
-# 升级后需从实体注册表移除，避免残留不可用的孤儿实体；
-# 其余旧控件（各开关/目标温度）已由现有实体沿用相同 unique_id 认领，不再清理，
-# 保留其清理条目反而会导致现有实体每次重启被先删后建
+# 不再由本集成提供、升级后需从实体注册表移除的旧实体（按 unique_id 后缀匹配），
+# 避免残留不可用的孤儿实体。现行实体沿用的 object_id（各开关、各目标温度）不能列入：
+# 注册表在移除后会记住该条目并在同一 unique_id 重建时恢复，先删后建虽不丢设置，但平添无谓事件
 STALE_ENTITY_SUFFIXES = (
     "Thermostat_work_mode",
     "Boiler_water_heater",
+)
+
+# v0.1.x 的二值控件是 select 实体，v0.2.0 起改为 switch 并沿用相同 unique_id。
+# 注册表以（实体域、平台、unique_id）为键，旧 select 条目不会被 switch 实体认领，
+# 从 v0.1.x 直接升级时需单独清理。只能限定实体域为 select 清理：
+# 按后缀一刀切会连现行的 switch 实体一起删掉
+LEGACY_SELECT_SUFFIXES = (
+    "Boiler_switch_ctrl",
+    "Boiler_season_ctrl",
+    "Boiler_dhw_trg_temp",
+    "Boiler_auto_ctrl",
+    "Boiler_dhw_preheat_status",
+    "Ext_boiler_auto_ctrl",
+    "Ext_boiler_ch_enable",
+    "Ext_boiler_dhw_enable",
 )
 
 # climate 预设模式属于实体属性变化，原生 Logbook 只按状态值渲染、不会显示；
@@ -67,6 +80,20 @@ ZERO_GLITCH_FIELDS = (
     "dhw_trg_temp",
     "room_temp",
     "room_temp_correct",
+)
+
+# 云端偶发把壁挂炉整包数值清零（2026-12-16 17:22 实测：目标温度、出水/回水温度、水压同一轮全为 0，
+# 约 40 秒后恢复，期间火焰与室温正常）。测量值单独为 0 未必是假数据（如真实泄压时水压为 0 而水温正常），
+# 因此只在下列字段同一轮全部为 0 时判定为整包抖动，这几个测量值也沿用上一轮值；
+# 在线标志、开关、故障码等其余字段照常更新
+BOILER_WHOLE_ZERO_FIELDS = (
+    "heating_trg_temp",
+    "dhw_trg_temp",
+    "heating_water_temp",
+    "dhw_water_temp",
+    "heating_return_water_temp",
+    "dhw_return_water_temp",
+    "water_pressure_value",
 )
 
 # 轮询连续失败达到该次数（20 秒 × 15 ≈ 5 分钟）才将实体置为不可用：
@@ -296,14 +323,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 def _async_remove_stale_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """移除已被 climate / water_heater 接管、不再提供的旧实体。"""
+    """移除不再由本集成提供的旧实体（旧工作模式传感器、热水器实体、v0.1.x 的 select 控件残留）。"""
     entity_registry = er.async_get(hass)
     for registry_entry in list(entity_registry.entities.values()):
         if registry_entry.platform != DOMAIN:
             continue
         if registry_entry.config_entry_id != entry.entry_id:
             continue
-        if registry_entry.unique_id.endswith(STALE_ENTITY_SUFFIXES):
+        unique_id = registry_entry.unique_id
+        is_stale = unique_id.endswith(STALE_ENTITY_SUFFIXES) or (
+            registry_entry.domain == "select"
+            and unique_id.endswith(LEGACY_SELECT_SUFFIXES))
+        if is_stale:
             entity_registry.async_remove(registry_entry.entity_id)
 
 
@@ -539,9 +570,16 @@ class XiaowoCoordinator(DataUpdateCoordinator[list[XiaowoDevice]]):
     @staticmethod
     def _drop_zero_glitch(device: XiaowoDevice, payload: dict) -> dict:
         """云端抖动清零时沿用上一轮值，并以 debug 日志留痕便于定位。"""
+        # 整包清零要先判定：目标温度一经逐项替换就不再满足「全为 0」
+        whole_zero = (isinstance(device, XiaowoBoiler)
+                      and all(payload.get(field) == 0 for field in BOILER_WHOLE_ZERO_FIELDS))
         for field in ZERO_GLITCH_FIELDS:
             if payload.get(field) == 0:
                 LOGGER.debug("云端将 %s 清零，疑为链路抖动，沿用上一轮值", field)
+                payload[field] = getattr(device, field, None)
+        if whole_zero:
+            LOGGER.debug("云端将壁挂炉整包数值清零，疑为链路抖动，测量值沿用上一轮值")
+            for field in BOILER_WHOLE_ZERO_FIELDS:
                 payload[field] = getattr(device, field, None)
         return payload
 
